@@ -55,3 +55,27 @@ test('jump comparison does not run by itself with reduced motion and the steps w
   await page.locator('[data-jump="back"]').click();
   await expect(page.locator('[data-jump="tick"]')).toHaveText('Tick 220 of 300');
 });
+test('a click on the slider track while the comparison plays goes to that tick and pauses', async ({ page }) => {
+  await page.goto('/#jump-compare');
+  await page.locator('[data-jump="widen"]').click();
+  const range = page.locator('[data-jump="range"]');
+  const play = page.locator('[data-jump="play"]');
+  await expect(play).toHaveText('Pause');
+  const min = Number(await range.getAttribute('min'));
+  const max = Number(await range.getAttribute('max'));
+  const wanted = min + (max - min) / 3;
+  await range.scrollIntoViewIfNeeded();
+  const box = (await range.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 3, box.y + box.height / 2);
+  const value = Number(await range.inputValue());
+  expect(Math.abs(value - wanted)).toBeLessThanOrEqual(5);
+  await expect(page.locator('[data-jump="tick"]')).toHaveText(`Tick ${value} of ${max}`);
+  await expect(play).toHaveText('Play');
+  await expect(drawn(page, 'left')).toBeVisible();
+  await expect(drawn(page, 'right')).toBeVisible();
+  await page.waitForTimeout(400);
+  await expect(range).toHaveValue(String(value));
+  await play.click();
+  await expect(play).toHaveText('Pause');
+  await expect(page.locator('[data-jump="tick"]')).not.toHaveText(`Tick ${value} of ${max}`, { timeout: 3000 });
+});
