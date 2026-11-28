@@ -148,7 +148,7 @@
       .jump-board [data-phase="lost"] { border-left: 4px solid var(--program); padding-left: 8px; }
       .jump-board [data-phase="won"] { border-left: 4px solid var(--warm); padding-left: 8px; }
       .jump-numbers { display: flex; flex-wrap: wrap; gap: 16px; margin: 8px 0; }
-      .jump-numbers b { display: block; font-size: 28px; line-height: 1.1; color: var(--bone); }
+      .jump-numbers b { display: block; font-size: 20px; line-height: 1.1; color: var(--bone); }
       .jump input[type="range"] { flex: 1 1 200px; min-height: 48px; accent-color: var(--warm); }
       .jump [data-jump="tick"] { color: var(--bone); font: 500 14px/1.4 var(--code); }      .compare { min-width: 0; margin-top: 8px; padding: 16px; border: 1.5px solid var(--plum); border-radius: 12px; background: var(--dusk); box-shadow: 0 4px 0 var(--ink); scroll-margin-top: 24px; }
       .compare h2 { margin: 0 0 4px; font-size: 20px; font-weight: 800; line-height: 1.2; }
@@ -384,7 +384,6 @@
         <noscript><p>This comparison needs scripts. It plays the real runner rules in your browser.</p></noscript>
         <div class="jump-row" role="group" aria-label="Change the course">
           <button type="button" data-jump="widen" aria-pressed="false">Widen the first gap</button>
-          <button type="button" data-jump="earlier" aria-pressed="false" disabled>Show the earlier jump</button>
           <button type="button" data-jump="reset">Reset</button>
         </div>
         <p class="cmp-status" role="status" aria-live="polite" data-jump="status"></p>
@@ -396,7 +395,7 @@
           </figure>
           <figure class="jump-board" data-side="right">
             <h3 data-jump="right-title">Earlier jump</h3>
-            <div class="jump-scene" data-jump="right-scene" role="img" aria-label="Broom Runner at the first gap with the earlier jump" hidden></div>
+            <div class="jump-scene" data-jump="right-scene" role="img" aria-label="Broom Runner at the first gap with the earlier jump"></div>
             <p class="turn" data-jump="right-text"></p>
           </figure>
         </div>
@@ -408,10 +407,10 @@
           <input type="range" data-jump="range" step="1" aria-label="Tick of the replay" />
           <span data-jump="tick"></span>
         </div>
-        <h3>Input tolerance: different frames in which a jump clears the gap</h3>
+        <h3>Time window for a winning jump</h3>
         <div class="jump-numbers" aria-hidden="true">
           <div>Before<b data-jump="before-value"></b></div>
-          <div>After<b data-jump="after-value">–</b></div>
+          <div>After<b data-jump="after-value"></b></div>
         </div>
         <p data-jump="tolerance"></p>
       </section>

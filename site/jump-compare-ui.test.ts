@@ -23,25 +23,28 @@ describe('jump compare page', () => {
     expect(html).toContain('"jump jump jump" "compare compare compare"');
   });
 
-  it('starts on the original course with 22 good frames and a winning old jump', () => {
-    expect(el('before-value').textContent).toBe('22');
-    expect(el('tolerance').textContent).toContain('22 frames (0.37 s)');
+  it('starts on the original course with the first frame on the right and no earlier-jump button', () => {
+    expect(el('before-value').textContent).toBe('0.37 s (22 frames)');
+    expect(el('after-value').textContent).toBe('\u2013');
     expect(el('status').textContent).toContain('wins at tick 687');
-    expect((el('earlier') as HTMLButtonElement).disabled).toBe(true);
+    expect(document.querySelector('[data-jump="earlier"]')).toBeNull();
+    expect(document.body.textContent).not.toContain('Show the earlier jump');
     expect(el('left-scene').querySelector('svg')).not.toBeNull();
+    expect(el('right-scene').querySelector('svg')).not.toBeNull();
+    expect(el('right-scene').hidden).toBe(false);
   });
 
-  it('widens: the old jump loses at tick 241, then the earlier jump wins and shows 22 to 10', () => {
+  it('one press on widen: old jump loses at 252, earlier jump wins at 235, 22 to 10 frames shown together', () => {
     click('widen');
     expect(el('status').textContent).toContain('loses at tick 241');
-    expect(el('after-value').textContent).toBe('–');
-    click('earlier');
-    expect(el('status').textContent).toContain('tick 235');
     expect(el('status').textContent).toContain('wins at tick 687');
-    expect(el('after-value').textContent).toBe('10');
-    expect(el('tolerance').textContent).toContain('10 frames (0.17 s)');
+    expect(el('left-title').textContent).toBe('Old jump at tick 252');
     expect(el('right-title').textContent).toBe('Earlier jump at tick 235');
     expect(el('right-scene').querySelector('svg')).not.toBeNull();
+    expect(document.body.textContent).not.toContain('Not shown yet');
+    expect(el('before-value').textContent).toBe('0.37 s (22 frames)');
+    expect(el('after-value').textContent).toBe('0.17 s (10 frames)');
+    expect(el('tolerance').textContent).toContain('0.37 s (22 frames) before, 0.17 s (10 frames) after');
   });
 
   it('steps, scrubs and describes the lost board in words', () => {
@@ -51,20 +54,22 @@ describe('jump compare page', () => {
     expect(el('left-text').textContent).toBe('Tick 241: fell into the gap, run lost; jump at tick 252 not yet taken.');
     click('restart');
     expect(el('tick').textContent).toBe('Tick 220 of 300');
+    const rightBefore = el('right-text').textContent;
     click('step');
     expect(el('tick').textContent).toBe('Tick 221 of 300');
+    expect(el('right-text').textContent).not.toBe(rightBefore);
     click('back');
     expect(el('tick').textContent).toBe('Tick 220 of 300');
   });
 
   it('reset returns to the original course', () => {
     click('widen');
-    click('earlier');
     click('reset');
     expect(el('status').textContent).toContain('Reset');
     expect(el('status').textContent).toContain('wins at tick 687');
     expect(el('after-value').textContent).toBe('–');
     expect((el('widen') as HTMLButtonElement).disabled).toBe(false);
-    expect(el('right-scene').hidden).toBe(true);
+    expect(el('right-scene').hidden).toBe(false);
+    expect(el('right-text').textContent).toContain('Press "Widen');
   });
 });

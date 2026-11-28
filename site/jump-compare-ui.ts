@@ -21,12 +21,10 @@ const VIEWPORT: Viewport = { width: 420, height: 300, safe: { top: 0, right: 0, 
 const TICK_MS = 60;
 
 const seconds = (frames: number): string => `${(frames / 60).toFixed(2)} s`;
-const frames = (window: Window): string => `${window.frames} frames (${seconds(window.frames)})`;
 
 export function setupJumpCompare(root: ParentNode = document): void {
   const q = <T extends HTMLElement>(name: string): T | null => root.querySelector<T>(`[data-jump="${name}"]`);
   const widen = q<HTMLButtonElement>('widen');
-  const earlier = q<HTMLButtonElement>('earlier');
   const reset = q<HTMLButtonElement>('reset');
   const play = q<HTMLButtonElement>('play');
   const back = q<HTMLButtonElement>('back');
@@ -35,11 +33,10 @@ export function setupJumpCompare(root: ParentNode = document): void {
   const range = q<HTMLInputElement>('range');
   const status = q('status');
   const tolerance = q('tolerance');
-  if (!widen || !earlier || !reset || !play || !back || !step || !restart || !range || !status || !tolerance) return;
+  if (!widen || !reset || !play || !back || !step || !restart || !range || !status || !tolerance) return;
 
   const reduced = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let course: CourseKind = 'original';
-  let corrected = false;
   let tick = VIEW_FROM;
   let timer: ReturnType<typeof setInterval> | null = null;
   let left: Scenario = scenario('original', 'old');
@@ -62,10 +59,13 @@ export function setupJumpCompare(root: ParentNode = document): void {
     const text = q(`${side}-text`)!;
     const title = q(`${side}-title`)!;
     if (s === null) {
-      scene.replaceChildren();
-      scene.hidden = true;
+      const first = scenario('original', 'old');
+      const preview = sceneState(first.run, VIEW_FROM);
+      scene.hidden = false;
+      scene.innerHTML = paintSvg(makeRunnerDef([courseOf('original')]).view(preview, VIEWPORT), { sprites: runnerTheme.sprites });
       title.textContent = 'Earlier jump';
-      text.textContent = course === 'widened' ? 'Not shown yet. Press "Show the earlier jump".' : 'Widen the gap first.';
+      text.textContent = 'Press "Widen the first gap" to see it.';
+      delete text.dataset.phase;
       return;
     }
     const state = sceneState(s.run, tick);
@@ -86,17 +86,13 @@ export function setupJumpCompare(root: ParentNode = document): void {
   };
 
   const showNumbers = (): void => {
-    const lines = [`Before: ${before ? frames(before) : ''} of different ticks in which a jump clears the gap.`];
-    lines.push(
-      after
-        ? `After (gap one tile wider, earlier jump): ${frames(after)}. The window shrank by ${before!.frames - after.frames} frames, from ${seconds(before!.frames)} to ${seconds(after.frames)}.`
-        : course === 'widened'
-          ? 'After: shown when you press "Show the earlier jump".'
-          : 'After: widen the gap to see it.',
-    );
-    tolerance.textContent = lines.join(' ');
-    q('before-value')!.textContent = before ? String(before.frames) : '';
-    q('after-value')!.textContent = after ? String(after.frames) : '–';
+    const was = `${seconds(before!.frames)} (${before!.frames} frames)`;
+    const now = after ? `${seconds(after.frames)} (${after.frames} frames)` : null;
+    tolerance.textContent = now
+      ? `${was} before, ${now} after. The gap is one tile wider, so fewer frames work.`
+      : `${was} before. Widen the first gap to see the time after.`;
+    q('before-value')!.textContent = was;
+    q('after-value')!.textContent = now ?? '\u2013';
   };
 
   const say = (message: string): void => {
@@ -104,10 +100,8 @@ export function setupJumpCompare(root: ParentNode = document): void {
   };
 
   const refresh = (): void => {
-    earlier.disabled = course !== 'widened' || corrected;
     widen.disabled = course === 'widened';
     widen.setAttribute('aria-pressed', String(course === 'widened'));
-    earlier.setAttribute('aria-pressed', String(corrected));
     showNumbers();
     showTick();
   };
@@ -146,26 +140,15 @@ export function setupJumpCompare(root: ParentNode = document): void {
 
   widen.addEventListener('click', () => {
     course = 'widened';
-    corrected = false;
-    after = null;
     left = scenario('widened', 'old');
-    right = null;
-    say(`The first gap is one tile wider toward the player. The original inputs, with the jump at tick ${left.jumpTick}, ${outcome(left)}.`);
-    begin();
-  });
-
-  earlier.addEventListener('click', () => {
-    if (course !== 'widened') return;
-    corrected = true;
     right = scenario('widened', 'earlier');
     after = jumpWindow('widened', right.inputs);
-    say(`The jump moved from tick ${left.jumpTick} to tick ${right.jumpTick}. On the widened course it ${outcome(right)}. A jump now clears the gap in ${after.frames} different frames, down from ${before!.frames}.`);
+    say(`The first gap is one tile wider. The old jump at tick ${left.jumpTick} ${outcome(left)}. The earlier jump at tick ${right.jumpTick} ${outcome(right)}. A jump now clears the gap in ${after.frames} frames, down from ${before!.frames}.`);
     begin();
   });
 
   reset.addEventListener('click', () => {
     course = 'original';
-    corrected = false;
     after = null;
     left = scenario('original', 'old');
     right = null;

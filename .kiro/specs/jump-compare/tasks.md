@@ -2,3 +2,4 @@
 
 - [x] 1. Logic and page in `site/` with tests `site/jump-compare.test.ts` and `site/jump-compare-ui.test.ts`.
 - [x] 2. Browser test `e2e/jump-compare.e2e.ts`.
+- [x] 3. Close-out: one press on "Widen the first gap" plays both panels, the "Show the earlier jump" button is removed, the right panel shows the first frame before any press, and the numbers read "Time window for a winning jump" with seconds and frames. Tests in `site/jump-compare-ui.test.ts` and `e2e/jump-compare.e2e.ts` updated.
