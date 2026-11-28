@@ -117,7 +117,7 @@ npm run verify
 npm run e2e
 ```
 
-`npm run verify` runs the type check, lint, build, unit tests and the proof check. `npm run e2e` runs the browser tests. All 248 browser tests passed on 28 November 2026, after the level comparison and the jump comparison were made shorter.
+`npm run verify` runs the type check, lint, build, unit tests and the proof check. `npm run e2e` runs the browser tests. All 249 browser tests passed on 28 November 2026, after the level comparison and the jump comparison were made shorter.
 
 Play a game through its tool door:
 
