@@ -143,3 +143,221 @@ describe('level compare import and export in the page', () => {
     expect(el('status').textContent).toContain('wins again on turn 2');
   });
 });
+
+// Spec level-click-editor. Real click and key events on the real section of index.html.
+describe('level compare click editor', () => {
+  const tile = (side: string, row: number, col: number): HTMLElement =>
+    document.querySelector<HTMLElement>(`[data-compare="${side}-grid"] [data-row="${row}"][data-col="${col}"]`)!;
+  const choose = (ch: string): void => {
+    const radio = document.querySelector<HTMLInputElement>(`[data-compare="palette"] input[data-tile="${ch}"]`)!;
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change'));
+  };
+  const result = (side: string): HTMLElement => el(`${side}-result`);
+  const changed = (side: string): number => document.querySelectorAll(`[data-compare="${side}-grid"] [data-changed="true"]`).length;
+
+  beforeEach(() => {
+    document.body.innerHTML = section;
+    setupCompare();
+  });
+
+  it('starts useful: both boards drawn as tiles, a labelled palette, and Won on both with nothing changed', () => {
+    expect(document.querySelectorAll('[data-compare="palette"] label')).toHaveLength(10);
+    expect(el('palette').textContent).toContain('Lantern 3');
+    expect(tile('edited', 0, 1).getAttribute('aria-label')).toBe('Row 1, column 2: flower.');
+    expect(tile('edited', 0, 1).tagName).toBe('BUTTON');
+    expect(tile('original', 0, 1).tagName).toBe('SPAN');
+    expect(el('original-result-label').textContent).toBe('Won');
+    expect(el('edited-result-label').textContent).toBe('Won');
+    expect(result('edited').dataset.won).toBe('true');
+    expect(changed('original') + changed('edited')).toBe(0);
+    expect(el('changes').textContent).toContain('No square is changed');
+  });
+
+  it('moves the flower with real clicks and marks the changed squares on both boards', () => {
+    choose('.');
+    click('start');
+    tile('edited', 0, 1).click();
+    expect((el('grid') as HTMLTextAreaElement).value).toBe('2.1..\nm..#.\n.f...');
+    choose('f');
+    tile('edited', 0, 3).click();
+    expect((el('grid') as HTMLTextAreaElement).value).toBe(EXAMPLE_ROWS.join('\n'));
+    expect(changed('original')).toBe(2);
+    expect(changed('edited')).toBe(2);
+    expect(tile('edited', 0, 3).textContent).toContain('≠');
+    expect(tile('original', 0, 3).textContent).toContain('≠');
+    expect(tile('edited', 0, 3).getAttribute('aria-label')).toContain('Changed: the original has empty.');
+    expect(tile('original', 0, 1).getAttribute('aria-label') ?? tile('original', 0, 1).parentElement!.getAttribute('aria-label')).toContain('Changed');
+    expect(el('changes').textContent).toContain('row 1, column 2: flower to empty');
+    // The same saved moves, the true end of the route on each board.
+    expect(el('original-result-label').textContent).toBe('Won');
+    expect(result('original').dataset.won).toBe('true');
+    expect(el('edited-result-label').textContent).toBe('Not won');
+    expect(result('edited').dataset.won).toBe('false');
+    expect(el('edited-result-detail').textContent).toContain('still in play');
+    expect(el('status').textContent).toContain('edited board Not won');
+    // Same outcome as the Example button.
+    const viaClicks = el('first').textContent;
+    click('example');
+    expect(el('first').textContent).toBe(viaClicks);
+    expect(el('first').textContent).toContain('On turn 2 (wait)');
+  });
+
+  it('clicking the flower back restores an identical board with no marker, and Restore does the same', () => {
+    click('example');
+    expect(changed('edited')).toBe(2);
+    choose('.');
+    tile('edited', 0, 3).click();
+    choose('f');
+    tile('edited', 0, 1).click();
+    expect(changed('original') + changed('edited')).toBe(0);
+    expect(el('edited-result-label').textContent).toBe('Won');
+    expect(el('first').textContent).toBe('No move changes its outcome.');
+    click('example');
+    click('restore');
+    expect(changed('edited')).toBe(0);
+    expect((el('grid') as HTMLTextAreaElement).value).toBe('2f1..\nm..#.\n.f...');
+  });
+
+  it('pressing a square that already holds the tile changes nothing and says so', () => {
+    choose('f');
+    tile('edited', 0, 1).click();
+    expect(el('status').textContent).toContain('already flower');
+    expect(changed('edited')).toBe(0);
+  });
+
+  it('keeps an invalid half way edit visible, gives the edited board no result, and recovers', () => {
+    choose('.');
+    tile('edited', 0, 1).click();
+    tile('edited', 2, 1).click();
+    expect(el('error').textContent).not.toBe('');
+    expect(el('grid').getAttribute('aria-invalid')).toBe('true');
+    expect((el('grid') as HTMLTextAreaElement).value).toBe('2.1..\nm..#.\n.....');
+    expect(tile('edited', 2, 1).dataset.ch).toBe('.');
+    expect(el('edited-result-label').textContent).toBe('No result');
+    expect(result('edited').dataset.won).toBe('none');
+    expect(el('original-result-label').textContent).toBe('Won');
+    expect((el('stale') as HTMLElement).hidden).toBe(false);
+    expect(el('stale').textContent).toContain('last valid edit');
+    expect(el('status').textContent).toContain('not a valid level');
+    choose('f');
+    tile('edited', 0, 3).click();
+    expect(el('error').textContent).toBe('');
+    expect((el('stale') as HTMLElement).hidden).toBe(true);
+    expect(['Won', 'Not won']).toContain(el('edited-result-label').textContent);
+  });
+
+  it('keeps the text box and the tiles equal in both directions', () => {
+    (el('grid') as HTMLTextAreaElement).value = EXAMPLE_ROWS.join('\n');
+    click('run');
+    expect(tile('edited', 0, 3).dataset.ch).toBe('f');
+    expect(changed('edited')).toBe(2);
+    expect(el('edited-result-label').textContent).toBe('Not won');
+    (el('grid') as HTMLTextAreaElement).value = '2f1..\nm..#x\n.f...';
+    click('run');
+    expect(el('error').textContent).toContain('Row 2, column 5');
+    expect(tile('edited', 1, 4).dataset.ch).toBe('.');
+    expect(el('edited-result-label').textContent).toBe('No result');
+  });
+
+  it('moves between squares with the arrow keys, Home and End, and has one tab stop', () => {
+    const key = (target: HTMLElement, name: string): void => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+    };
+    const stops = (): number => document.querySelectorAll('[data-compare="edited-grid"] [tabindex="0"]').length;
+    expect(stops()).toBe(1);
+    tile('edited', 0, 0).focus();
+    key(tile('edited', 0, 0), 'ArrowRight');
+    expect(document.activeElement).toBe(tile('edited', 0, 1));
+    key(tile('edited', 0, 1), 'ArrowDown');
+    expect(document.activeElement).toBe(tile('edited', 1, 1));
+    key(tile('edited', 1, 1), 'End');
+    expect(document.activeElement).toBe(tile('edited', 1, 4));
+    key(tile('edited', 1, 4), 'ArrowRight');
+    expect(document.activeElement).toBe(tile('edited', 1, 4));
+    key(tile('edited', 1, 4), 'Home');
+    expect(document.activeElement).toBe(tile('edited', 1, 0));
+    key(tile('edited', 1, 0), 'ArrowUp');
+    key(tile('edited', 0, 0), 'ArrowUp');
+    expect(document.activeElement).toBe(tile('edited', 0, 0));
+    expect(stops()).toBe(1);
+    expect(tile('edited', 0, 0).getAttribute('tabindex')).toBe('0');
+  });
+
+  it('keeps focus on the pressed square after the board is drawn again', () => {
+    choose('.');
+    tile('edited', 0, 3).focus();
+    tile('edited', 0, 3).click();
+    choose('#');
+    tile('edited', 0, 3).focus();
+    tile('edited', 0, 4).click();
+    expect(document.activeElement).toBe(tile('edited', 0, 4));
+  });
+
+  it('says in the step status that a frame is not the final result and repeats the final results', () => {
+    click('example');
+    click('start');
+    expect(el('step-status').textContent).toContain('Start board');
+    click('next');
+    const text = el('step-status').textContent!;
+    expect(text).toContain('Frame view, move 1 of 2');
+    expect(text).toContain('not the final result');
+    expect(text).toContain('still in play at this frame');
+    expect(text).toContain('original board Won, edited board Not won');
+    expect(el('original-text').textContent).toContain('not the final result');
+    expect(el('edited-result-label').textContent).toBe('Not won');
+    click('next');
+    expect(el('step-status').textContent).toContain('move 2 of 2');
+    expect(el('original-text').textContent).toContain('the last move');
+    expect(el('original-result-label').textContent).toBe('Won');
+  });
+
+  it('offers one short link to the Broom Runner comparison, and the target exists on the page', () => {
+    const link = el('to-jump') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('#jump-compare');
+    expect(link.textContent).toContain('Broom Runner');
+    expect(html).toContain('id="jump-compare"');
+  });
+
+  it('puts the text box under an advanced fold and gives phone sized tiles', () => {
+    expect(document.querySelector('details.cmp-advanced [data-compare="grid"]')).not.toBeNull();
+    expect(html).toMatch(/\.cmp-trow \{[^}]*repeat\(var\(--cols, 5\), 52px\)/);
+    expect(html).toMatch(/\.cmp-tile \{[^}]*width: 52px; min-height: 52px/);
+    expect(html).toMatch(/\.cmp-scroll \{[^}]*overflow-x: auto/);
+    expect(html).toMatch(/\.cmp-result strong \{[^}]*font-size: 36px/);
+    expect(html).toMatch(/prefers-reduced-motion: reduce\) \{ \.cmp-tile/);
+    expect(html).toMatch(/\.cmp-tile\[data-changed="true"\] \{ border: 3px dashed/);
+  });
+
+  it('exports the clicked edit and imports a legacy file back into the tiles', async () => {
+    const downloads: Blob[] = [];
+    URL.createObjectURL = (blob: Blob | MediaSource): string => {
+      downloads.push(blob as Blob);
+      return 'blob:test';
+    };
+    URL.revokeObjectURL = (): void => undefined;
+    HTMLAnchorElement.prototype.click = (): void => undefined;
+    choose('.');
+    tile('edited', 0, 1).click();
+    choose('f');
+    tile('edited', 0, 3).click();
+    click('export');
+    const text = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsText(downloads[0]!);
+    });
+    const back = importFile(text);
+    expect(back.ok && back.file.edited.rows).toEqual(EXAMPLE_ROWS);
+    click('restore');
+    expect(changed('edited')).toBe(0);
+    const input = el('import') as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [{ name: 'old.json', size: text.length, text: () => Promise.resolve(text) }], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(tile('edited', 0, 3).dataset.ch).toBe('f');
+    expect(changed('edited')).toBe(2);
+    expect(el('edited-result-label').textContent).toBe('Not won');
+    expect(el('original-result-label').textContent).toBe('Won');
+  });
+});

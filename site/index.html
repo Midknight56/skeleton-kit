@@ -32,7 +32,7 @@
       .ground { position: absolute; left: 0; right: 0; bottom: 0; z-index: -1; width: 100%; height: min(18vh, 200px); pointer-events: none; }
       .rail { position: fixed; top: 0; left: 0; right: 0; z-index: 5; height: var(--rail); background: var(--plum); border-bottom: 3px solid var(--ink); pointer-events: none; }
 
-      main { position: relative; max-width: 1920px; margin: 0 auto; padding: calc(var(--rail) + 16px) var(--gutter) calc(min(18vh, 200px) + 24px); display: grid; gap: 16px 48px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "logo" "intro" "board" "panel" "actions" "compare" "nav" "how" "foot"; }
+      main { position: relative; max-width: 1920px; margin: 0 auto; padding: calc(var(--rail) + 16px) var(--gutter) calc(min(18vh, 200px) + 24px); display: grid; gap: 16px 48px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "logo" "intro" "board" "panel" "actions" "jump" "compare" "nav" "how" "foot"; }
       .logo { grid-area: logo; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; justify-self: start; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; }
       .logo svg { width: 32px; height: 32px; }
       .top { grid-area: nav; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
@@ -40,6 +40,7 @@
       .foot { grid-area: foot; display: flex; gap: 12px; }
       .intro { grid-area: intro; }
       .compare { grid-area: compare; }
+      .jump { grid-area: jump; }
       .actions { grid-area: actions; display: grid; gap: 16px; align-content: start; }
       .board { grid-area: board; min-width: 0; }
       .panel { grid-area: panel; position: relative; min-width: 0; }
@@ -128,7 +129,28 @@
       .try-result[data-won="false"], .try-result[data-won="error"] { color: var(--program); }
 
       .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-      .compare { min-width: 0; margin-top: 8px; padding: 16px; border: 1.5px solid var(--plum); border-radius: 12px; background: var(--dusk); box-shadow: 0 4px 0 var(--ink); scroll-margin-top: 24px; }
+      .jump { min-width: 0; margin-top: 8px; padding: 16px; border: 1.5px solid var(--warm); border-radius: 12px; background: var(--dusk); box-shadow: 0 4px 0 var(--ink); scroll-margin-top: 24px; }
+      .jump:target { border-color: var(--program); }
+      .jump h2 { margin: 0 0 4px; font-size: 20px; font-weight: 800; line-height: 1.2; }
+      .jump h3 { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+      .jump p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+      .jump button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 48px; padding: 8px 16px; border: 0; border-radius: 10px; background: var(--plum); color: var(--bone); box-shadow: 0 4px 0 var(--ink); font: 700 15px/1.1 var(--text); cursor: pointer; }
+      .jump button[data-jump="widen"] { background: var(--warm); color: var(--night); box-shadow: 0 4px 0 var(--warm-deep); }
+      .jump button:disabled { opacity: .5; cursor: default; }
+      .jump button:focus-visible, .jump input:focus-visible { outline: 3px solid var(--program); outline-offset: 3px; }
+      .jump-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0; }
+      .jump-boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 12px 0; }
+      .jump-board { margin: 0; padding: 12px; border: 1.5px solid var(--violet); border-radius: 10px; background: var(--night); }
+      .jump-board[data-side="right"] { border-color: var(--program); }
+      .jump-scene { aspect-ratio: 7 / 5; width: 100%; }
+      .jump-scene svg { display: block; width: 100%; height: 100%; }
+      .jump-board .turn { margin: 8px 0 0; color: var(--bone); font-size: 14px; }
+      .jump-board [data-phase="lost"] { border-left: 4px solid var(--program); padding-left: 8px; }
+      .jump-board [data-phase="won"] { border-left: 4px solid var(--warm); padding-left: 8px; }
+      .jump-numbers { display: flex; flex-wrap: wrap; gap: 16px; margin: 8px 0; }
+      .jump-numbers b { display: block; font-size: 28px; line-height: 1.1; color: var(--bone); }
+      .jump input[type="range"] { flex: 1 1 200px; min-height: 48px; accent-color: var(--warm); }
+      .jump [data-jump="tick"] { color: var(--bone); font: 500 14px/1.4 var(--code); }      .compare { min-width: 0; margin-top: 8px; padding: 16px; border: 1.5px solid var(--plum); border-radius: 12px; background: var(--dusk); box-shadow: 0 4px 0 var(--ink); scroll-margin-top: 24px; }
       .compare h2 { margin: 0 0 4px; font-size: 20px; font-weight: 800; line-height: 1.2; }
       .compare h3 { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
       .compare p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; color: var(--muted); }
@@ -167,6 +189,41 @@
       .cmp-table tr[data-same="false"] td:last-child { color: var(--program); font-weight: 700; }
       .cmp-scroll { max-width: 100%; min-width: 0; overflow-x: auto; }
       @media (min-width: 700px) { .cmp-boards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      .cmp-link { display: inline-flex; align-items: center; min-height: 48px; color: var(--warm); font-weight: 700; }
+      .cmp-palette { min-width: 0; margin: 0 0 12px; padding: 8px 12px; border: 1.5px solid var(--violet); border-radius: 10px; }
+      .cmp-palette legend { padding: 0 6px; font-size: 14px; font-weight: 600; }
+      .cmp-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+      .compare .cmp-choice { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; margin: 0; padding: 4px 12px; border: 2px solid var(--violet); border-radius: 10px; background: var(--night); cursor: pointer; }
+      .cmp-choice:has(input:checked) { border-color: var(--warm); background: var(--ink); outline: 2px solid var(--warm); }
+      .cmp-choice:has(input:checked)::after { content: "✓"; }
+      .cmp-choice:has(input:focus-visible) { outline: 3px solid var(--program); outline-offset: 2px; }
+      .cmp-choice input { width: 18px; height: 18px; margin: 0; accent-color: var(--warm); }
+      .cmp-choice .cmp-sym, .cmp-tile .cmp-sym { font: 700 20px/1 var(--code); }
+      .cmp-changes { color: var(--bone); }
+      .cmp-result { margin: 0 0 12px; padding: 8px 12px; border: 3px solid var(--violet); border-radius: 10px; background: var(--ink); }
+      .cmp-result strong { display: block; font-size: 36px; line-height: 1.1; color: var(--bone); }
+      .cmp-result[data-won="true"] { border-color: var(--warm); }
+      .cmp-result[data-won="true"] strong::before { content: "✓ "; }
+      .cmp-result[data-won="false"] { border-style: dashed; border-color: var(--program); }
+      .cmp-result[data-won="false"] strong::before { content: "✗ "; }
+      .cmp-result[data-won="none"] { border-style: dotted; }
+      .cmp-small { display: block; font-size: 13px; line-height: 1.4; color: var(--muted); }
+      .cmp-stale { margin: 0 0 12px; padding: 8px 12px; border-left: 4px solid var(--program); color: var(--bone); font-size: 14px; }
+      .cmp-board[data-stale="true"] .cmp-scene, .cmp-board[data-stale="true"] .turn, .cmp-board[data-stale="true"] ol { opacity: .45; }
+      .cmp-tiles { display: grid; gap: 4px; width: max-content; max-width: none; margin: 0 0 12px; }
+      .cmp-trow { display: grid; grid-template-columns: repeat(var(--cols, 5), 52px); gap: 4px; }
+      .cmp-cell { display: block; min-width: 0; }
+      .cmp-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; width: 52px; min-height: 52px; height: 52px; padding: 6px 2px 2px; border: 2px solid var(--violet); border-radius: 8px; background: var(--ink); color: var(--bone); font: 500 10.5px/1.1 var(--text); text-align: center; white-space: nowrap; overflow: hidden; }
+      button.cmp-tile { cursor: pointer; }
+      .cmp-tile[data-changed="true"] { border: 3px dashed var(--program); background: rgb(255 111 181 / .16); }
+      .cmp-mark { position: absolute; top: 0; right: 2px; color: var(--program); font: 800 14px/1 var(--code); }
+      .compare button.cmp-tile { min-height: 52px; padding: 6px 2px 2px; background: var(--ink); box-shadow: none; font: 500 10.5px/1.1 var(--text); }
+      .cmp-search { margin: 12px 0; padding: 8px 12px; border: 1.5px solid var(--violet); border-radius: 10px; }
+      .cmp-frame { margin-top: 8px; }
+      .cmp-advanced { margin-top: 16px; }
+      .cmp-advanced summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+      .cmp-board .cmp-scroll { margin: 0 0 12px; }
+      @media (prefers-reduced-motion: reduce) { .cmp-tile, .cmp-result, .compare button { transition: none; animation: none; } }
       .moon { display: none; pointer-events: none; }
 
       @media (min-width: 700px) {
@@ -182,7 +239,7 @@
       }
 
       @media (min-width: 1100px) {
-        main { max-width: 1920px; grid-template-columns: minmax(300px, 0.9fr) minmax(320px, 1.3fr) minmax(280px, 1fr); grid-template-areas: "logo nav nav" "intro board panel" "actions board panel" "compare compare compare" "how how how" "foot foot foot"; align-content: start; }
+        main { max-width: 1920px; grid-template-columns: minmax(300px, 0.9fr) minmax(320px, 1.3fr) minmax(280px, 1fr); grid-template-areas: "logo nav nav" "intro board panel" "actions board panel" "jump jump jump" "compare compare compare" "how how how" "foot foot foot"; align-content: start; }
         .how { margin-top: 24px; padding: 24px 32px; border-radius: 16px; box-shadow: 0 10px 0 var(--ink); }
         .how ol { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; font-size: clamp(16px, 1vw, 19px); }
         .top { justify-self: end; }
@@ -213,7 +270,7 @@
         .intro p + p { margin-top: 4px; }
         .caption { margin-bottom: 4px; }
         .hung { padding-top: 10px; }
-        .frame { height: 240px; }
+        .frame { height: clamp(240px, calc(100svh - 400px), 400px); }
         .intro-signs { margin-top: 4px; gap: 12px; }
         .intro-signs .sign { min-height: 44px; padding: 6px 10px; font-size: 13px; }
         h1 { margin-bottom: 2px; font-size: 24px; letter-spacing: -0.03em; }
@@ -245,6 +302,7 @@
       </a>
       <nav class="top" aria-label="Page">
         <a data-link="repository" href="__REPOSITORY_URL__">Repository</a>
+        <a data-link="jump-compare" href="#jump-compare">Broom Runner jump check</a>
       </nav>
 
       <section class="intro" id="games">
@@ -306,37 +364,85 @@
         </div>
       </aside>
 
+      <section class="jump" id="jump-compare" aria-labelledby="jump-title" data-jump="root">
+        <h2 id="jump-title">Broom Runner: widen the first gap, fix the jump</h2>
+        <p>Course r01, the first gap. Widen it by one tile toward the player. The winning inputs saved in the proof file then jump too late and the broom falls in. A jump a few frames earlier wins. Everything is played here by the real rules of the runner. Nothing is sent anywhere.</p>
+        <noscript><p>This comparison needs scripts. It plays the real runner rules in your browser.</p></noscript>
+        <div class="jump-row" role="group" aria-label="Change the course">
+          <button type="button" data-jump="widen" aria-pressed="false">Widen the first gap</button>
+          <button type="button" data-jump="earlier" aria-pressed="false" disabled>Show the earlier jump</button>
+          <button type="button" data-jump="reset">Reset</button>
+        </div>
+        <p class="cmp-status" role="status" aria-live="polite" data-jump="status"></p>
+        <div class="jump-boards">
+          <figure class="jump-board" data-side="left">
+            <h3 data-jump="left-title">Old jump</h3>
+            <div class="jump-scene" data-jump="left-scene" role="img" aria-label="Broom Runner at the first gap with the old jump"></div>
+            <p class="turn" data-jump="left-text"></p>
+          </figure>
+          <figure class="jump-board" data-side="right">
+            <h3 data-jump="right-title">Earlier jump</h3>
+            <div class="jump-scene" data-jump="right-scene" role="img" aria-label="Broom Runner at the first gap with the earlier jump" hidden></div>
+            <p class="turn" data-jump="right-text"></p>
+          </figure>
+        </div>
+        <div class="jump-row" role="group" aria-label="Replay of the first gap">
+          <button type="button" data-jump="play" aria-pressed="false">Play</button>
+          <button type="button" data-jump="back">Back</button>
+          <button type="button" data-jump="step">Step</button>
+          <button type="button" data-jump="restart">Replay from start</button>
+          <input type="range" data-jump="range" step="1" aria-label="Tick of the replay" />
+          <span data-jump="tick"></span>
+        </div>
+        <h3>Input tolerance: different frames in which a jump clears the gap</h3>
+        <div class="jump-numbers" aria-hidden="true">
+          <div>Before<b data-jump="before-value"></b></div>
+          <div>After<b data-jump="after-value">–</b></div>
+        </div>
+        <p data-jump="tolerance"></p>
+      </section>
       <section class="compare" id="compare" aria-labelledby="compare-title" data-compare="root">
         <h2 id="compare-title">Edit a level, replay the same moves</h2>
-        <p>The left board is Moth Garden level 1 as shipped. The right board is a copy you can edit. Both play the same winning moves, found by the kit search on the original. Everything runs in this page. Nothing is sent anywhere.</p>
-        <form data-compare="form" novalidate>
-          <label for="cmp-grid">Edited copy: one row per line</label>
-          <textarea id="cmp-grid" data-compare="grid" rows="3" cols="9" maxlength="120" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="cmp-help cmp-error"></textarea>
-          <p id="cmp-help">Squares: . empty, # hedge, w web, f flower, m moth, 1 to 5 lantern. At most 7 rows of 9.</p>
-          <p class="cmp-error" id="cmp-error" data-compare="error" role="alert"></p>
-          <div class="cmp-row">
-            <button type="submit" data-compare="run">Compare</button>
-            <button type="button" data-compare="example">Example: move a flower</button>
-            <button type="button" data-compare="restore">Restore level</button>
-            <button type="button" data-compare="export">Export JSON</button>
-            <label class="file">Import JSON<input type="file" accept="application/json,.json" data-compare="import" /></label>
-          </div>
-        </form>
+        <p>The left board is Moth Garden level 1 as shipped. The right board is a copy you can edit: pick a tile, then press a square. Both boards play the same saved moves, found by the kit search on the original. Everything runs in this page. Nothing is sent anywhere.</p>
+        <p><a class="cmp-link" data-compare="to-jump" href="#jump-compare">Also: Broom Runner jump check</a></p>
+        <div class="cmp-row">
+          <button type="button" data-compare="example">Example: move a flower</button>
+          <button type="button" data-compare="restore">Restore level</button>
+          <button type="button" data-compare="export">Export JSON</button>
+          <label class="file">Import JSON<input type="file" accept="application/json,.json" data-compare="import" /></label>
+        </div>
+        <fieldset class="cmp-palette">
+          <legend>Tile to place. Then press a square of the edited board.</legend>
+          <div class="cmp-choices" data-compare="palette"></div>
+        </fieldset>
+        <p class="cmp-error" id="cmp-error" data-compare="error" role="alert"></p>
         <p class="cmp-status" role="status" aria-live="polite" data-compare="status"></p>
+        <p class="cmp-changes" data-compare="changes"></p>
         <div class="cmp-boards">
           <figure class="cmp-board" data-side="original">
             <h3>Original board</h3>
-            <pre data-compare="original-grid" aria-label="Original rows"></pre>
+            <div class="cmp-result" data-compare="original-result" data-won="none">
+              <span class="cmp-small">Saved moves, final result</span>
+              <strong data-compare="original-result-label">Not won</strong>
+              <span class="cmp-small" data-compare="original-result-detail"></span>
+            </div>
+            <div class="cmp-scroll"><div data-compare="original-grid" aria-label="Squares of the original board"></div></div>
             <div class="cmp-scene" data-compare="original-scene"></div>
             <p class="turn" data-compare="original-text"></p>
-            <ol data-compare="original-squares" aria-label="Squares of the original board"></ol>
+            <ol data-compare="original-squares" aria-label="Squares of the original board in words"></ol>
           </figure>
-          <figure class="cmp-board" data-side="edited">
+          <figure class="cmp-board" data-side="edited" data-compare="edited-board">
             <h3>Edited board</h3>
-            <pre data-compare="edited-grid" aria-label="Edited rows"></pre>
+            <div class="cmp-result" data-compare="edited-result" data-won="none">
+              <span class="cmp-small">Same saved moves, final result</span>
+              <strong data-compare="edited-result-label">Not won</strong>
+              <span class="cmp-small" data-compare="edited-result-detail"></span>
+            </div>
+            <p class="cmp-stale" data-compare="stale" hidden></p>
+            <div class="cmp-scroll"><div data-compare="edited-grid" aria-label="Squares of the edited board. Arrow keys move, Enter or Space places the chosen tile."></div></div>
             <div class="cmp-scene" data-compare="edited-scene"></div>
             <p class="turn" data-compare="edited-text"></p>
-            <ol data-compare="edited-squares" aria-label="Squares of the edited board"></ol>
+            <ol data-compare="edited-squares" aria-label="Squares of the edited board in words"></ol>
           </figure>
         </div>
         <div class="cmp-step" role="group" aria-label="Step through the moves">
@@ -345,10 +451,14 @@
           <button type="button" data-compare="next">Next move</button>
           <span data-compare="step-label"></span>
         </div>
+        <p class="cmp-status cmp-frame" role="status" aria-live="polite" data-compare="step-status"></p>
         <div class="cmp-out">
           <p data-compare="first"></p>
           <p data-compare="route"></p>
-          <p data-compare="search"></p>
+          <div class="cmp-search">
+            <h3>Search of the whole edited board, every route</h3>
+            <p data-compare="search"></p>
+          </div>
           <div class="cmp-scroll">
             <table class="cmp-table" data-compare="table">
               <caption class="sr-only">Outcome of each move on both boards</caption>
@@ -357,6 +467,15 @@
             </table>
           </div>
         </div>
+        <details class="cmp-advanced">
+          <summary>Advanced: edit as text</summary>
+          <form data-compare="form" novalidate>
+            <label for="cmp-grid">Edited copy: one row per line</label>
+            <textarea id="cmp-grid" data-compare="grid" rows="3" cols="9" maxlength="120" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="cmp-help cmp-error"></textarea>
+            <p id="cmp-help">Squares: . empty, # hedge, w web, f flower, m moth, 1 to 5 lantern. At most 7 rows of 9. The tiles above and this text stay equal.</p>
+            <div class="cmp-row"><button type="submit" data-compare="run">Compare</button></div>
+          </form>
+        </details>
       </section>
       <div class="actions" id="actions">
         <p class="signs"><a class="sign program" href="#how">How the kit works</a></p>

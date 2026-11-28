@@ -21,7 +21,7 @@ import { resultsScreen } from './screens/results';
 import { settingsScreen } from './screens/settings';
 import { titleScreen } from './screens/title';
 import { watchCanvasTop, watchLayout, watchScreen, type WatchScreenView } from './screens/watch-screen';
-import { parseWatchParam, createWatch, type WatchController } from './watch';
+import { parseCompactParam, parseWatchParam, createWatch, type WatchController } from './watch';
 import { parseOpenParam } from './open-param';
 import { neighbourLevels } from './watch-nav';
 import { starsFor, finishLevel } from './stars';
@@ -514,13 +514,17 @@ export function mountGame<S extends Json, A>(element: HTMLElement, options: Moun
       beacon.send('watch_start', { level: proof.level });
     }
     watching = { proof, watch };
+    // A frame whose page asks with compact=1 gives the whole frame to the picture: no level row and no
+    // control strip. The page around it has its own caption and counter. Other frames keep the controls.
+    const embedded = win.parent !== win && parseCompactParam(options.search ?? '');
     const nav = neighbourLevels(
       levels.map((l) => l.id),
       proofIndex ? new Set(proofIndex.levels.map((l) => l.id)) : null,
       proof.level,
     );
     const view: WatchScreenView = watchScreen(doc, {
-      nav: { number: nav.number, hasPrev: nav.prev !== null, hasNext: nav.next !== null },
+      nav: embedded ? undefined : { number: nav.number, hasPrev: nav.prev !== null, hasNext: nav.next !== null },
+      embedded,
       width: W,
       height: H,
       safe,
@@ -543,10 +547,10 @@ export function mountGame<S extends Json, A>(element: HTMLElement, options: Moun
     view.setSpeed(watch.speed());
     const verdict = watch.verdict;
     const proofText = verdict.kind === 'unproved' ? null : verdict.text;
-    const rows = watchLayout(W, H, safe, proofText, theme.typeScale.body, true);
+    const rows = watchLayout(W, H, safe, proofText, theme.typeScale.body, !embedded);
     // The picture sits under the level row. Its own safe top is what is left of the proof line above it.
-    const canvasTop = watchCanvasTop(W, safe, theme.typeScale.body, true);
-    const viewport: Viewport = { width: W, height: H - 72 - safe.bottom - canvasTop, safe: { top: Math.max(0, rows.sceneSafe.top - canvasTop), right: safe.right, bottom: 0, left: safe.left } };
+    const canvasTop = watchCanvasTop(W, safe, theme.typeScale.body, !embedded);
+    const viewport: Viewport = { width: W, height: (embedded ? H : H - 72) - safe.bottom - canvasTop, safe: { top: Math.max(0, rows.sceneSafe.top - canvasTop), right: safe.right, bottom: 0, left: safe.left } };
     // A box of the scene is in picture coordinates, a control is in screen coordinates.
     const markBox = (scene: Scene, anchor: string): Rect | null => {
       const item = sceneBoxes(scene).find((b) => b.id === anchor);

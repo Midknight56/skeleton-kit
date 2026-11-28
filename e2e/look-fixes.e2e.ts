@@ -131,10 +131,10 @@ for (const viewport of VIEWPORTS) {
     await expect(page.locator('[data-calls] li')).toHaveCount(3);
     await page.evaluate(() => document.fonts.ready);
 
-    // The text of every button and link: its box is lower than 1.6 lines. The label is measured with a
+    // Check each label, including the separate symbol and name on each garden tile. Use a
     // range, because a sign keeps its minimum height for the thumb.
     const labels = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('main a, main button'))
+      Array.from(document.querySelectorAll('main a, main button:not(.cmp-tile), .cmp-tile .cmp-sym, .cmp-tile .cmp-name'))
         .filter((el) => el.getClientRects().length > 0)
         .map((el) => {
           const range = document.createRange();

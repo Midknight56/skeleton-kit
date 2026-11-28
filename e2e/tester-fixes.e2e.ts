@@ -265,7 +265,8 @@ for (const size of [{ width: 360, height: 640 }, { width: 768, height: 1024 }, {
     await expect(page.locator('[data-moves]')).toHaveCount(0);
   });
 }
-test('task 10: the landing caption and counter hide when the frame leaves Watch, and return when a demo plays again', async ({ page }) => {
+test('task 10: the desktop landing caption and counter hide when the frame leaves Watch, and return when a demo plays again', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   const inner = page.frameLocator('iframe[data-frame="watch"]');
   const caption = page.locator('.caption');

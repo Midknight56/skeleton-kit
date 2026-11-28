@@ -6,6 +6,7 @@ import { gardenTheme } from '../apps/garden/theme';
 import { Replayer, replayFrames, type Frame } from './rule-replay';
 import { SHIPPED_LIMIT, readLimit, tryLimit } from './try-rule';
 import { setupCompare } from './level-compare-ui';
+import { setupJumpCompare } from './jump-compare-ui';
 import { buildCalls, isWatchLeft, readLevel, readProgress, runningIndex, type Call, type ProofFile } from './calls';
 
 // The star field of the sky, at fixed places. A small generator keeps them the same on every visit.
@@ -183,6 +184,7 @@ function setupTry(): void {
 async function main(): Promise<void> {
   setupTry();
   setupCompare();
+  setupJumpCompare();
   drawStars();
   const list = document.querySelector('[data-calls]');
   if (!list) return;
@@ -221,4 +223,24 @@ async function main(): Promise<void> {
   }
 }
 
+// The demo frame drops its controls only on the small layout of this page (the same 699 px limit as the
+// style sheet). The width of this page decides, not the width of the frame. A change of layout loads
+// the frame again with the other address. A frame that is already right is left alone.
+function syncDemoFrame(small: boolean): void {
+  const frame = document.querySelector<HTMLIFrameElement>('iframe[data-frame="watch"]');
+  if (!frame || ruleMode) return;
+  const url = new URL(frame.getAttribute('src') ?? './garden/?watch=g03', window.location.href);
+  if (small === (url.searchParams.get('compact') === '1')) return;
+  if (small) url.searchParams.set('compact', '1');
+  else url.searchParams.delete('compact');
+  frame.src = url.href;
+}
+
+function watchPhoneLayout(): void {
+  const query = window.matchMedia('(max-width: 699px)');
+  syncDemoFrame(query.matches);
+  query.addEventListener('change', (event) => syncDemoFrame(event.matches));
+}
+
 void main();
+watchPhoneLayout();

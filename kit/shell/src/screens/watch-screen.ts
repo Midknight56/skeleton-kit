@@ -16,6 +16,8 @@ export interface WatchScreenProps {
   fontSize?: number;
   // The level controls: the number of the level and whether a neighbour level with a proof is there.
   nav?: { number: number; hasPrev: boolean; hasNext: boolean };
+  // In a frame of another page: the picture takes the whole screen and the controls are not shown.
+  embedded?: boolean;
   on: { back(): void; speed(speed: 1 | 4): void; level?(direction: -1 | 1): void };
 }
 
@@ -121,7 +123,7 @@ export function watchScreen(doc: Document, props: WatchScreenProps): WatchScreen
   mark.hidden = true;
   mark.style.cssText = 'position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border:3px solid #ffffff;border-radius:50%;box-sizing:border-box;pointer-events:none';
 
-  controls.forEach((c, i) => {
+  if (!props.embedded) controls.forEach((c, i) => {
     const box = layout.controls[i]!;
     const s = c.el.style;
     s.position = 'absolute';

@@ -231,6 +231,8 @@ export function searchLevel(level: Level, seed: number, cap: number = LIMITS.sea
 
 export interface Comparison {
   seed: number;
+  /** The true end of the saved moves on each board: from the last frame of a real session. */
+  outcomes: { original: Outcome; edited: Outcome };
   actions: string[];
   original: Frame[];
   edited: Frame[];
@@ -240,6 +242,20 @@ export interface Comparison {
   route: string;
   /** About the whole edited board, from a bounded search. */
   search: SearchResult;
+}
+
+export interface Outcome {
+  won: boolean;
+  label: 'Won' | 'Not won';
+  detail: string;
+}
+
+/** The final outcome of a whole saved route. It reads the last frame, never a middle one. */
+export function routeOutcome(frames: Frame[]): Outcome {
+  const last = frames[frames.length - 1]!;
+  const won = last.phase === 'won';
+  const detail = last.phase === 'lost' ? `${endWords(frames)} (${last.reason === 'web' ? 'a moth hit a web' : 'out of turns'})` : endWords(frames);
+  return { won, label: won ? 'Won' : 'Not won', detail };
 }
 
 function endWords(frames: Frame[]): string {
@@ -268,6 +284,7 @@ export function compare(original: Level, edited: Level, seed: number, actions: s
   return {
     seed,
     actions,
+    outcomes: { original: routeOutcome(left), edited: routeOutcome(right) },
     original: left,
     edited: right,
     difference,
@@ -281,6 +298,74 @@ export function compare(original: Level, edited: Level, seed: number, actions: s
 export function routeFor(level: Level, seed: number, cap: number = LIMITS.searchNodes): string[] | null {
   const found = searchLevel(level, seed, cap);
   return found.kind === 'won' ? found.actions : null;
+}
+
+// ---------- the squares ----------
+
+export interface PaletteTile {
+  ch: string;
+  name: string;
+}
+
+/** The tiles a level may hold, with the plain name shown on the palette. */
+export const PALETTE: readonly PaletteTile[] = [
+  { ch: '.', name: 'Empty' },
+  { ch: '#', name: 'Hedge' },
+  { ch: 'w', name: 'Web' },
+  { ch: 'f', name: 'Flower' },
+  { ch: 'm', name: 'Moth' },
+  { ch: '1', name: 'Lantern 1' },
+  { ch: '2', name: 'Lantern 2' },
+  { ch: '3', name: 'Lantern 3' },
+  { ch: '4', name: 'Lantern 4' },
+  { ch: '5', name: 'Lantern 5' },
+];
+
+/** The lower case name of a square character, or `none` for no square. */
+export function tileName(ch: string | null): string {
+  if (ch === null) return 'none';
+  return PALETTE.find((tile) => tile.ch === ch)?.name.toLowerCase() ?? `unknown (${ch})`;
+}
+
+/** A copy of the rows with one square set. Row and column count from 0. It returns null outside the grid. */
+export function setSquare(rows: string[], row: number, col: number, ch: string): string[] | null {
+  const line = rows[row];
+  if (line === undefined || col < 0 || col >= line.length || ch.length !== 1) return null;
+  const next = [...rows];
+  next[row] = `${line.slice(0, col)}${ch}${line.slice(col + 1)}`;
+  return next;
+}
+
+export interface Change {
+  /** Counted from 1, as in the messages of the level check. */
+  row: number;
+  col: number;
+  /** The character on the original board, or null if that board has no such square. */
+  from: string | null;
+  /** The character on the edited board, or null if that board has no such square. */
+  to: string | null;
+}
+
+/** Every square that differs between the two grids, in reading order. */
+export function changedSquares(original: string[], edited: string[]): Change[] {
+  const out: Change[] = [];
+  const rows = Math.max(original.length, edited.length);
+  for (let y = 0; y < rows; y++) {
+    const cols = Math.max(original[y]?.length ?? 0, edited[y]?.length ?? 0);
+    for (let x = 0; x < cols; x++) {
+      const from = original[y]?.[x] ?? null;
+      const to = edited[y]?.[x] ?? null;
+      if (from !== to) out.push({ row: y + 1, col: x + 1, from, to });
+    }
+  }
+  return out;
+}
+
+/** One sentence naming each changed square. */
+export function changeWords(changes: Change[]): string {
+  if (changes.length === 0) return 'No square is changed. Both boards are the same.';
+  const list = changes.map((c) => `row ${c.row}, column ${c.col}: ${tileName(c.from)} to ${tileName(c.to)}`).join('; ');
+  return `Changed squares (${changes.length}), marked with ≠ on both boards: ${list}.`;
 }
 
 // ---------- the saved file ----------

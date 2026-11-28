@@ -24,6 +24,11 @@ export function parseWatchParam(search: string, levels: LevelRef[]): string | nu
   return levels.some((l) => l.id === value) ? value : null;
 }
 
+// Reads compact=1. A page that embeds the watch screen sets it to ask for the picture without the controls.
+export function parseCompactParam(search: string): boolean {
+  return new URLSearchParams(search).get('compact') === '1';
+}
+
 // Checks a proof file against the game: the replay must run through `runReplay` and end in won.
 // Then the proved text is given only if every check of the file passed.
 export function prepareProof<S extends Json, A>(def: GameDef<S, A>, texts: GameTexts<S>, proof: ProofFile): PreparedProof {

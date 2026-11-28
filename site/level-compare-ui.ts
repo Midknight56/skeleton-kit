@@ -2,16 +2,22 @@
 // file in this page, paints two boards and writes plain text. It makes no request and writes no storage.
 import { paintSvg, type Json, type Viewport } from '@kit/core';
 import { gardenTheme } from '../apps/garden/theme';
+import { createPalette, createTileGrid } from './level-compare-editor';
 import {
   EXAMPLE_ROWS,
   LIMITS,
+  changeWords,
+  changedSquares,
+  checkLevel,
   compare,
   exportFile,
   importFile,
   levelDef,
   parseGridText,
   routeFor,
+  setSquare,
   shippedLevel,
+  tileName,
   type Comparison,
   type Frame,
   type Level,
@@ -28,6 +34,10 @@ interface Model {
   /** Id, title and turn limit of the edited copy. Only its rows come from the grid box. */
   editedMeta: Level;
   step: number;
+  /** The rows of the tile boards. They may be an invalid level while the player is half way through an edit. */
+  draft: string[];
+  /** The tile the palette will place. */
+  tile: string;
 }
 
 function paint(level: Level, frame: Frame): string {
@@ -55,9 +65,33 @@ export function setupCompare(): void {
   const error = q(root, 'error');
   const status = q(root, 'status');
   const original = shippedLevel();
-  const model: Model = { original, seed: 1, route: routeFor(original, 1) ?? [], result: null, editedLevel: null, editedMeta: { ...original, rows: [...original.rows] }, step: 0 };
-  const originalGrid = q(root, 'original-grid');
-  originalGrid.textContent = original.rows.join('\n');
+  const model: Model = { original, seed: 1, route: routeFor(original, 1) ?? [], result: null, editedLevel: null, editedMeta: { ...original, rows: [...original.rows] }, step: 0, draft: [...original.rows], tile: 'f' };
+  const originalTiles = createTileGrid(q(root, 'original-grid'), 'original', () => undefined);
+  const editedTiles = createTileGrid(q(root, 'edited-grid'), 'edited', (row, col) => pickSquare(row, col));
+  const stepStatus = q(root, 'step-status');
+  const editedBoard = q(root, 'edited-board');
+  const finalLine = (): string => {
+    const r = model.result;
+    return r ? `Final results of the saved moves: original board ${r.outcomes.original.label}, edited board ${r.outcomes.edited.label}.` : '';
+  };
+  const setResult = (side: 'original' | 'edited', won: boolean | null, label: string, detail: string): void => {
+    const box = q(root, `${side}-result`);
+    box.dataset.won = won === null ? 'none' : String(won);
+    q(root, `${side}-result-label`).textContent = label;
+    q(root, `${side}-result-detail`).textContent = detail;
+  };
+  const markStale = (stale: boolean, why = ''): void => {
+    editedBoard.dataset.stale = String(stale);
+    const note = q(root, 'stale');
+    note.hidden = !stale;
+    note.textContent = stale ? `${why} The scene, the table and the search below still show the last valid edit, not the tiles above.` : '';
+    if (stale) setResult('edited', null, 'No result', 'The tiles are not a valid level.');
+  };
+  const refreshTiles = (): void => {
+    originalTiles.render(model.original.rows, model.draft);
+    editedTiles.render(model.draft, model.original.rows);
+    q(root, 'changes').textContent = changeWords(changedSquares(model.original.rows, model.draft));
+  };
   grid.value = original.rows.join('\n');
 
   const say = (text: string): void => {
@@ -73,7 +107,6 @@ export function setupCompare(): void {
     if (!result || !model.editedLevel) return;
     const last = result.original.length - 1;
     model.step = Math.max(0, Math.min(last, model.step));
-    q(root, 'edited-grid').textContent = model.editedLevel.rows.join('\n');
     const left = result.original[model.step]!;
     const right = result.edited[model.step]!;
     for (const [side, frame, level] of [
@@ -84,10 +117,15 @@ export function setupCompare(): void {
       scene.innerHTML = paint(level, frame);
       scene.setAttribute('role', 'img');
       scene.setAttribute('aria-label', `${side === 'original' ? 'Original' : 'Edited'} board. ${frame.text}`);
-      q(root, `${side}-text`).textContent = frame.text;
+      const where =
+        model.step === 0 ? 'Start board, before any move.' : `Frame at move ${model.step} of ${last}${model.step === last ? ', the last move' : ''}, not the final result.`;
+      q(root, `${side}-text`).textContent = `${where} ${frame.text}`;
       q(root, `${side}-squares`).replaceChildren(...frame.squares.map(item));
     }
     q(root, 'step-label').textContent = model.step === 0 ? `Start board, before any move (${last} moves)` : `Move ${model.step} of ${last}: ${left.action}`;
+    const short = (f: Frame): string =>
+      !f.played ? 'move not played' : f.phase === 'won' ? 'won at this frame' : f.phase === 'lost' ? 'lost at this frame' : 'still in play at this frame';
+    stepStatus.textContent = `${model.step === 0 ? 'Start board' : `Frame view, move ${model.step} of ${last}`}. This is one frame, not the final result. Original board: ${short(left)}. Edited board: ${short(right)}. ${finalLine()}`;
     q<HTMLButtonElement>(root, 'prev').disabled = model.step === 0;
     q<HTMLButtonElement>(root, 'next').disabled = model.step === last;
     Array.from(q(root, 'table').querySelectorAll('tbody tr')).forEach((row, i) => {
@@ -96,6 +134,11 @@ export function setupCompare(): void {
   };
 
   const showResult = (result: Comparison): void => {
+    for (const side of ['original', 'edited'] as const) {
+      const o = result.outcomes[side];
+      setResult(side, o.won, o.label, `Saved moves: ${result.actions.join(', ') || 'none'}. ${o.detail}.`);
+    }
+    markStale(false);
     q(root, 'route').textContent = result.route;
     q(root, 'first').textContent = result.difference ? result.difference.text : 'No move changes its outcome.';
     q(root, 'first').dataset.changed = String(result.changed);
@@ -121,11 +164,11 @@ export function setupCompare(): void {
     showStep();
   };
 
-  const run = (level: Level): void => {
+  const run = (level: Level, announce = true): void => {
     model.editedLevel = level;
     model.result = compare(model.original, level, model.seed, model.route);
     showResult(model.result);
-    say(
+    if (announce) say(
       model.result.changed
         ? `Compared. The first changed outcome is on turn ${model.result.difference!.turn}.`
         : 'Compared. Every move of the saved route has the same outcome on both boards.',
@@ -136,12 +179,52 @@ export function setupCompare(): void {
     const parsed = parseGridText(grid.value, model.editedMeta);
     if (!parsed.ok) {
       fail(parsed.problems);
+      markStale(true, 'The text grid has problems.');
       say('The grid has problems. Nothing was compared.');
       return;
     }
     fail(null);
+    model.draft = [...parsed.level.rows];
+    refreshTiles();
     run(parsed.level);
   };
+
+  /** Sets the draft, keeps the text box equal to it, and compares at once when the draft is a valid level. */
+  const edit = (rows: string[], said: string): void => {
+    model.draft = rows;
+    grid.value = rows.join('\n');
+    refreshTiles();
+    const checked = checkLevel({ ...model.editedMeta, rows });
+    if (!checked.ok) {
+      fail(checked.problems);
+      markStale(true, 'The tiles are not a valid level yet.');
+      say(`${said} The tiles are not a valid level yet: ${checked.problems.join(' ')} The edited board has no result until this is fixed.`);
+      return;
+    }
+    fail(null);
+    run({ ...model.editedMeta, rows }, false);
+    say(`${said} ${changeWords(changedSquares(model.original.rows, rows))} ${finalLine()}`);
+  };
+
+  function pickSquare(row: number, col: number): void {
+    const was = model.draft[row]?.[col];
+    const next = setSquare(model.draft, row, col, model.tile);
+    if (was === undefined || next === null) return;
+    const where = `Row ${row + 1}, column ${col + 1}`;
+    if (was === model.tile) {
+      say(`${where} is already ${tileName(was)}. Nothing changed.`);
+      return;
+    }
+    edit(next, `${where} is now ${tileName(model.tile)}, was ${tileName(was)}.`);
+  }
+  createPalette(
+    q(root, 'palette'),
+    (ch) => {
+      model.tile = ch;
+      say(`Tile to place: ${tileName(ch)}. Press a square of the edited board.`);
+    },
+    model.tile,
+  );
 
   q<HTMLFormElement>(root, 'form').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -220,13 +303,15 @@ export function setupCompare(): void {
       model.seed = parsed.file.seed;
       model.route = parsed.file.actions;
       model.editedMeta = { ...parsed.file.edited, rows: [...parsed.file.edited.rows] };
-      originalGrid.textContent = model.original.rows.join('\n');
+      model.draft = [...parsed.file.edited.rows];
       grid.value = parsed.file.edited.rows.join('\n');
+      refreshTiles();
       run(parsed.file.edited);
       say(`Imported ${file.name}. The moves were played again on both boards. ${model.result!.changed ? `The first changed outcome is on turn ${model.result!.difference!.turn}.` : 'No outcome changed.'}`);
     });
   });
 
+  refreshTiles();
   run({ ...original, rows: [...original.rows] });
   say('Ready. The edited copy starts equal to the original.');
 }

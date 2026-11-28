@@ -11,7 +11,8 @@ for (const size of SIZES) {
     await page.goto('/');
     const frame = page.locator('iframe[data-frame="watch"]');
     await expect(frame).toBeVisible();
-    await expect(frame).toHaveAttribute('src', './garden/?watch=g03');
+    const watchSource = size.width < 700 ? /\/garden\/\?watch=g03&compact=1$/ : /\/garden\/\?watch=g03$/;
+    await expect(frame).toHaveAttribute('src', watchSource);
     const box = await frame.boundingBox();
     expect(box, 'the frame has a box').not.toBeNull();
     // Inside the first screen: nothing of the frame is below the fold or outside the sides.
