@@ -20,7 +20,7 @@ The Kiro features each have a proof file. The power `power/skeleton-kit/` ran in
 
 For each turn level the prover also finds the fewest actions that win and how many of the legal first moves can still win. `npm run prove` writes both numbers to `proofs/garden/index.json`, the build step in `tools/level-facts.mjs` copies them into the page, and `kit/shell/src/difficulty.ts` turns them into a row of pips on each open level card on the level select screen. The exact numbers are in the name a screen reader reads. These are facts of the proof: the proof shows a level can be won, not how it feels to play.
 
-**Presentation.** Set the turn limit to 3 and choose **Check it**. The level needs at least four turns. Set the limit to 4 to watch the winning moves on the board. Choose **Restore 8** to return to the original rule. This runs in the browser and uses zero Kiro credits. For the game developer path, scroll to **Edit a level, replay the same moves**. Change the grid of garden level g01 (or choose the example, which moves a flower), and the page plays the same search-found winning moves on the original and the edited board and names the first move whose outcome differs. Export saves both levels, the seed and the moves as a JSON file. Import plays that file again, and a file is refused with a reason when its moves do not win the original level. Restore returns the whole original level. It uses no network and no Kiro credits. An external agent-run browser judge passed this flow, and the browser tests for the repairs have not been run yet.
+**Presentation.** Set the turn limit to 3 and choose **Check it**. The level needs at least four turns. Set the limit to 4 to watch the winning moves on the board. Choose **Restore 8** to return to the original rule. This runs in the browser and uses zero Kiro credits. For the game developer path, scroll to **Edit a level, replay the same moves**. Change the grid of garden level g01 (or choose the example, which moves a flower), and the page plays the same search-found winning moves on the original and the edited board and names the first move whose outcome differs. Export saves both levels, the seed and the moves as a JSON file. Import plays that file again, and a file is refused with a reason when its moves do not win the original level. Restore returns the whole original level. It uses no network and no Kiro credits. An agent checked this flow in a fresh browser. [All 233 browser tests passed for the level replay release](docs/acceptance/level-replay/README.md).
 
 The landing page plays a garden level by itself in the first screen and shows the exact tool calls that play it. The picture at the top is made by `tools/capture-hero.mjs` from three captures of the built site: the landing page, a Broom Runner course with the witch mid jump and a garden level in play with a lit lantern.
 
@@ -117,7 +117,7 @@ npm run verify
 npm run e2e
 ```
 
-`npm run verify` runs the type check, lint, build, 1502 unit tests and the proof check. `npm run e2e` runs 232 headless browser tests.
+`npm run verify` runs the type check, lint, build, 1502 unit tests and the proof check. `npm run e2e` runs the browser tests. The level replay release passed all 233.
 
 Play a game through its tool door:
 
