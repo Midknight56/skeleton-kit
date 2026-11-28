@@ -64,3 +64,48 @@ test('click editor with reduced motion keeps the same labels', async ({ page }) 
   await expect(page.locator('[data-compare="edited-result-label"]')).toHaveText('Not won');
   await expect(page.locator('[data-compare="original-result-label"]')).toHaveText('Won');
 });
+
+
+// Close-out pass lines, measured after one press on the example button.
+for (const size of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  test(`compare section reads in one place at ${size.width}x${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto('/#compare');
+    const button = page.locator('[data-compare="example"]');
+    await button.click();
+    const summary = page.locator('[data-compare="summary"]');
+    await expect(summary).toHaveText('Original board: Won on turn 2. Edited board: Not won. First difference: turn 2.');
+    const b = (await button.boundingBox())!;
+    const s = (await summary.boundingBox())!;
+    expect(s.y - (b.y + b.height)).toBeLessThan(200);
+    const won = (await page.locator('[data-compare="original-result-label"]').boundingBox())!;
+    const lost = (await page.locator('[data-compare="edited-result-label"]').boundingBox())!;
+    expect(Math.abs(won.y - lost.y)).toBeLessThan(40);
+    await expect(page.locator('details.cmp-details')).not.toHaveAttribute('open', '');
+    const section = (await page.locator('#compare').boundingBox())!;
+    if (size.width === 390) expect(section.height).toBeLessThan(1900);
+    if (size.width === 1440) expect(section.height).toBeLessThan(1300);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect(page.locator('[data-compare="edited-scene"] [data-changed-mark]')).toHaveCount(2);
+    await expect(page.locator('[data-compare="original-scene"] [data-changed-mark]')).toHaveCount(2);
+    const tileBox = (await tile(page, 'edited', 0, 3).boundingBox())!;
+    expect(tileBox.width).toBeGreaterThanOrEqual(44);
+  });
+}
+
+test('closed Details has no layout box inside it, and opens in full', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/#compare');
+  await page.locator('[data-compare="example"]').click();
+  const details = page.locator('details.cmp-details');
+  await expect(details).not.toHaveAttribute('open', '');
+  const boxes = await details.evaluate((el) =>
+    Array.from(el.querySelectorAll('*'))
+      .filter((n) => !n.closest('summary'))
+      .map((n) => { const r = n.getBoundingClientRect(); return r.width * r.height + r.width + r.height; }));
+  expect(boxes.length).toBeGreaterThan(0);
+  expect(boxes.every((v) => v === 0)).toBe(true);
+  await details.locator('summary').click();
+  await expect(details.locator('table').first()).toBeVisible();
+  await expect(details.getByText('The saved moves').first()).toBeVisible();
+});

@@ -2,6 +2,8 @@
 // file in this page, paints two boards and writes plain text. It makes no request and writes no storage.
 import { paintSvg, type Json, type Viewport } from '@kit/core';
 import { gardenTheme } from '../apps/garden/theme';
+import { boardLayout } from '../apps/garden/src/view/scene';
+import type { GardenState } from '../apps/garden/src/rules/state';
 import { createPalette, createTileGrid } from './level-compare-editor';
 import {
   EXAMPLE_ROWS,
@@ -40,10 +42,29 @@ interface Model {
   tile: string;
 }
 
-function paint(level: Level, frame: Frame): string {
+/**
+ * The ring of every changed square, placed with boardLayout, the same function the view uses for its
+ * sprites, so each ring sits exactly on its square. Squares that either board does not have get none.
+ */
+export function changeRings(state: GardenState, original: string[], edited: string[]): string {
+  const { cell, left, top } = boardLayout(state, VIEWPORT);
+  const rings = changedSquares(original, edited)
+    .filter((c) => c.from !== null && c.to !== null && c.row <= state.h && c.col <= state.w)
+    .map((c) => {
+      const x = left + (c.col - 1) * cell + 1.5;
+      const y = top + (c.row - 1) * cell + 1.5;
+      const size = cell - 3;
+      return `<g data-changed-mark="${c.row},${c.col}"><title>Changed square: row ${c.row}, column ${c.col}</title><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="4" fill="none" stroke="#ff6fb5" stroke-width="3" stroke-dasharray="6 3"/></g>`;
+    });
+  return rings.length ? `<g data-changed-marks="true">${rings.join('')}</g>` : '';
+}
+
+function paint(level: Level, frame: Frame, other: Level): string {
   // The state comes from a real session of this level, so the board is the one the rules use.
   const def = levelDef(level);
-  return paintSvg(def.view(frame.state as Json, VIEWPORT), { sprites: gardenTheme.sprites });
+  const svg = paintSvg(def.view(frame.state as Json, VIEWPORT), { sprites: gardenTheme.sprites });
+  const rings = changeRings(frame.state as GardenState, level.rows, other.rows);
+  return rings ? svg.replace(/<\/svg>$/, `${rings}</svg>`) : svg;
 }
 
 function q<T extends HTMLElement>(root: ParentNode, name: string): T {
@@ -85,7 +106,10 @@ export function setupCompare(): void {
     const note = q(root, 'stale');
     note.hidden = !stale;
     note.textContent = stale ? `${why} The scene, the table and the search below still show the last valid edit, not the tiles above.` : '';
-    if (stale) setResult('edited', null, 'No result', 'The tiles are not a valid level.');
+    if (stale) {
+      setResult('edited', null, 'No result', 'The tiles are not a valid level.');
+      q(root, 'summary').textContent = 'Edited board: no result. The tiles are not a valid level yet.';
+    }
   };
   const refreshTiles = (): void => {
     originalTiles.render(model.original.rows, model.draft);
@@ -114,9 +138,11 @@ export function setupCompare(): void {
       ['edited', right, model.editedLevel],
     ] as const) {
       const scene = q(root, `${side}-scene`);
-      scene.innerHTML = paint(level, frame);
+      scene.innerHTML = paint(level, frame, side === 'original' ? model.editedLevel : model.original);
       scene.setAttribute('role', 'img');
-      scene.setAttribute('aria-label', `${side === 'original' ? 'Original' : 'Edited'} board. ${frame.text}`);
+      const n = changedSquares(model.original.rows, model.editedLevel.rows).length;
+      const rung = n ? ` ${n} changed square${n === 1 ? '' : 's'} ringed.` : '';
+      scene.setAttribute('aria-label', `${side === 'original' ? 'Original' : 'Edited'} board. ${frame.text}${rung}`);
       const where =
         model.step === 0 ? 'Start board, before any move.' : `Frame at move ${model.step} of ${last}${model.step === last ? ', the last move' : ''}, not the final result.`;
       q(root, `${side}-text`).textContent = `${where} ${frame.text}`;
@@ -126,6 +152,8 @@ export function setupCompare(): void {
     const short = (f: Frame): string =>
       !f.played ? 'move not played' : f.phase === 'won' ? 'won at this frame' : f.phase === 'lost' ? 'lost at this frame' : 'still in play at this frame';
     stepStatus.textContent = `${model.step === 0 ? 'Start board' : `Frame view, move ${model.step} of ${last}`}. This is one frame, not the final result. Original board: ${short(left)}. Edited board: ${short(right)}. ${finalLine()}`;
+    q(root, 'frame-line').textContent =
+      model.step === 0 ? 'Showing the start board, before any move.' : `Showing move ${model.step} of ${last}. This is one frame, not the final result.`;
     q<HTMLButtonElement>(root, 'prev').disabled = model.step === 0;
     q<HTMLButtonElement>(root, 'next').disabled = model.step === last;
     Array.from(q(root, 'table').querySelectorAll('tbody tr')).forEach((row, i) => {
@@ -139,6 +167,13 @@ export function setupCompare(): void {
       setResult(side, o.won, o.label, `Saved moves: ${result.actions.join(', ') || 'none'}. ${o.detail}.`);
     }
     markStale(false);
+    const end = (frames: Frame[]): string => {
+      const o = result.outcomes;
+      const last = frames[frames.length - 1]!;
+      return frames === result.original ? (o.original.won ? `Won on turn ${last.turn}` : 'Not won') : o.edited.won ? `Won on turn ${last.turn}` : 'Not won';
+    };
+    const diff = result.difference ? `turn ${result.difference.turn}` : 'none';
+    q(root, 'summary').textContent = `Original board: ${end(result.original)}. Edited board: ${end(result.edited)}. First difference: ${diff}.`;
     q(root, 'route').textContent = result.route;
     q(root, 'first').textContent = result.difference ? result.difference.text : 'No move changes its outcome.';
     q(root, 'first').dataset.changed = String(result.changed);

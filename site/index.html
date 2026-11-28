@@ -166,10 +166,10 @@
       .cmp-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
       .cmp-error { min-height: 1.4em; margin: 8px 0 0; color: var(--program); }
       .cmp-status { margin: 0 0 12px; padding: 8px 12px; border-left: 4px solid var(--violet); color: var(--bone); font-size: 15px; }
-      .cmp-boards { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+      .cmp-boards { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .cmp-board { min-width: 0; margin: 0; padding: 12px; border: 1.5px solid var(--plum); border-radius: 10px; background: var(--night); }
       .cmp-board[data-side="edited"] { border-color: var(--program); }
-      .cmp-scene { aspect-ratio: 4 / 3; width: 100%; }
+      .cmp-scene { aspect-ratio: 4 / 3; width: 100%; max-height: 240px; }
       .cmp-scene svg { display: block; width: 100%; height: 100%; }
       .cmp-board pre { margin: 0 0 8px; font: 500 16px/1.4 var(--code); letter-spacing: 0.12em; }
       .cmp-board .turn { margin: 8px 0; color: var(--bone); font-size: 15px; }
@@ -188,7 +188,7 @@
       .cmp-table tr[data-current="true"] { background: rgb(255 111 181 / .16); }
       .cmp-table tr[data-same="false"] td:last-child { color: var(--program); font-weight: 700; }
       .cmp-scroll { max-width: 100%; min-width: 0; overflow-x: auto; }
-      @media (min-width: 700px) { .cmp-boards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (min-width: 700px) { .cmp-boards { gap: 16px; } }
       .cmp-link { display: inline-flex; align-items: center; min-height: 48px; color: var(--warm); font-weight: 700; }
       .cmp-palette { min-width: 0; margin: 0 0 12px; padding: 8px 12px; border: 1.5px solid var(--violet); border-radius: 10px; }
       .cmp-palette legend { padding: 0 6px; font-size: 14px; font-weight: 600; }
@@ -210,10 +210,10 @@
       .cmp-small { display: block; font-size: 13px; line-height: 1.4; color: var(--muted); }
       .cmp-stale { margin: 0 0 12px; padding: 8px 12px; border-left: 4px solid var(--program); color: var(--bone); font-size: 14px; }
       .cmp-board[data-stale="true"] .cmp-scene, .cmp-board[data-stale="true"] .turn, .cmp-board[data-stale="true"] ol { opacity: .45; }
-      .cmp-tiles { display: grid; gap: 4px; width: max-content; max-width: none; margin: 0 0 12px; }
-      .cmp-trow { display: grid; grid-template-columns: repeat(var(--cols, 5), 52px); gap: 4px; }
+      .cmp-tiles { display: grid; gap: 4px; width: 100%; min-width: calc(var(--cols, 5) * 48px); max-width: calc(var(--cols, 5) * 64px); margin: 0 0 12px; }
+      .cmp-trow { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(44px, 1fr)); gap: 4px; }
       .cmp-cell { display: block; min-width: 0; }
-      .cmp-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; width: 52px; min-height: 52px; height: 52px; padding: 6px 2px 2px; border: 2px solid var(--violet); border-radius: 8px; background: var(--ink); color: var(--bone); font: 500 10.5px/1.1 var(--text); text-align: center; white-space: nowrap; overflow: hidden; }
+      .cmp-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; width: 100%; min-width: 44px; min-height: 52px; height: 52px; padding: 6px 2px 2px; border: 2px solid var(--violet); border-radius: 8px; background: var(--ink); color: var(--bone); font: 500 10.5px/1.1 var(--text); text-align: center; white-space: nowrap; overflow: hidden; }
       button.cmp-tile { cursor: pointer; }
       .cmp-tile[data-changed="true"] { border: 3px dashed var(--program); background: rgb(255 111 181 / .16); }
       .cmp-mark { position: absolute; top: 0; right: 2px; color: var(--program); font: 800 14px/1 var(--code); }
@@ -223,7 +223,21 @@
       .cmp-advanced { margin-top: 16px; }
       .cmp-advanced summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
       .cmp-board .cmp-scroll { margin: 0 0 12px; }
-      @media (prefers-reduced-motion: reduce) { .cmp-tile, .cmp-result, .compare button { transition: none; animation: none; } }
+      .cmp-summary { margin: 0 0 12px; padding: 8px 12px; border-left: 4px solid var(--warm); color: var(--bone); font-size: 15px; font-weight: 600; }
+.cmp-details { margin-top: 12px; }
+      .cmp-details:not([open]) > :not(summary), .cmp-advanced:not([open]) > :not(summary) { display: none; }
+.cmp-details summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.cmp-details h3 { margin-top: 12px; }
+@media (max-width: 699px) {
+  .compare { padding: 12px; }
+  .cmp-row { gap: 8px; }
+  .compare button, .compare .file { padding: 8px 12px; }
+  .cmp-board { padding: 6px; }
+  .cmp-board h3 { font-size: 14px; }
+  .cmp-result { padding: 4px 6px; border-width: 2px; }
+  .cmp-result strong { font-size: 24px; line-height: 1.3; }
+  .cmp-tile .cmp-name { font-size: 9.5px; }
+}@media (prefers-reduced-motion: reduce) { .cmp-tile, .cmp-result, .compare button { transition: none; animation: none; } }
       .moon { display: none; pointer-events: none; }
 
       @media (min-width: 700px) {
@@ -403,7 +417,7 @@
       </section>
       <section class="compare" id="compare" aria-labelledby="compare-title" data-compare="root">
         <h2 id="compare-title">Edit a level, replay the same moves</h2>
-        <p>The left board is Moth Garden level 1 as shipped. The right board is a copy you can edit: pick a tile, then press a square. Both boards play the same saved moves, found by the kit search on the original. Everything runs in this page. Nothing is sent anywhere.</p>
+        <p>Pick a tile, then press a square of the edited board. Both boards play the same saved moves. Everything runs in this page.</p>
         <p><a class="cmp-link" data-compare="to-jump" href="#jump-compare">Also: Broom Runner jump check</a></p>
         <div class="cmp-row">
           <button type="button" data-compare="example">Example: move a flower</button>
@@ -411,38 +425,32 @@
           <button type="button" data-compare="export">Export JSON</button>
           <label class="file">Import JSON<input type="file" accept="application/json,.json" data-compare="import" /></label>
         </div>
+        <p class="cmp-summary" data-compare="summary"></p>
         <fieldset class="cmp-palette">
           <legend>Tile to place. Then press a square of the edited board.</legend>
           <div class="cmp-choices" data-compare="palette"></div>
         </fieldset>
         <p class="cmp-error" id="cmp-error" data-compare="error" role="alert"></p>
-        <p class="cmp-status" role="status" aria-live="polite" data-compare="status"></p>
-        <p class="cmp-changes" data-compare="changes"></p>
+        <p class="sr-only" role="status" aria-live="polite" data-compare="status"></p>
         <div class="cmp-boards">
           <figure class="cmp-board" data-side="original">
             <h3>Original board</h3>
             <div class="cmp-result" data-compare="original-result" data-won="none">
-              <span class="cmp-small">Saved moves, final result</span>
+              <span class="cmp-small">Final result</span>
               <strong data-compare="original-result-label">Not won</strong>
-              <span class="cmp-small" data-compare="original-result-detail"></span>
             </div>
             <div class="cmp-scroll"><div data-compare="original-grid" aria-label="Squares of the original board"></div></div>
             <div class="cmp-scene" data-compare="original-scene"></div>
-            <p class="turn" data-compare="original-text"></p>
-            <ol data-compare="original-squares" aria-label="Squares of the original board in words"></ol>
           </figure>
           <figure class="cmp-board" data-side="edited" data-compare="edited-board">
             <h3>Edited board</h3>
             <div class="cmp-result" data-compare="edited-result" data-won="none">
-              <span class="cmp-small">Same saved moves, final result</span>
+              <span class="cmp-small">Final result</span>
               <strong data-compare="edited-result-label">Not won</strong>
-              <span class="cmp-small" data-compare="edited-result-detail"></span>
             </div>
             <p class="cmp-stale" data-compare="stale" hidden></p>
             <div class="cmp-scroll"><div data-compare="edited-grid" aria-label="Squares of the edited board. Arrow keys move, Enter or Space places the chosen tile."></div></div>
             <div class="cmp-scene" data-compare="edited-scene"></div>
-            <p class="turn" data-compare="edited-text"></p>
-            <ol data-compare="edited-squares" aria-label="Squares of the edited board in words"></ol>
           </figure>
         </div>
         <div class="cmp-step" role="group" aria-label="Step through the moves">
@@ -451,22 +459,35 @@
           <button type="button" data-compare="next">Next move</button>
           <span data-compare="step-label"></span>
         </div>
-        <p class="cmp-status cmp-frame" role="status" aria-live="polite" data-compare="step-status"></p>
-        <div class="cmp-out">
-          <p data-compare="first"></p>
-          <p data-compare="route"></p>
-          <div class="cmp-search">
-            <h3>Search of the whole edited board, every route</h3>
-            <p data-compare="search"></p>
+        <p class="cmp-status cmp-frame" role="status" aria-live="polite" data-compare="frame-line"></p>
+        <details class="cmp-details">
+          <summary>Details</summary>
+          <p data-compare="changes"></p>
+          <p data-compare="step-status"></p>
+          <div class="cmp-out">
+            <h3>Original board in words</h3>
+            <p data-compare="original-result-detail"></p>
+            <p class="turn" data-compare="original-text"></p>
+            <ol data-compare="original-squares" aria-label="Squares of the original board in words"></ol>
+            <h3>Edited board in words</h3>
+            <p data-compare="edited-result-detail"></p>
+            <p class="turn" data-compare="edited-text"></p>
+            <ol data-compare="edited-squares" aria-label="Squares of the edited board in words"></ol>
+            <p data-compare="first"></p>
+            <p data-compare="route"></p>
+            <div class="cmp-search">
+              <h3>Search of the whole edited board, every route</h3>
+              <p data-compare="search"></p>
+            </div>
+            <div class="cmp-scroll">
+              <table class="cmp-table" data-compare="table">
+                <caption class="sr-only">Outcome of each move on both boards</caption>
+                <thead><tr><th scope="col">Turn</th><th scope="col">Move</th><th scope="col">Original board</th><th scope="col">Edited board</th><th scope="col">Result</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
           </div>
-          <div class="cmp-scroll">
-            <table class="cmp-table" data-compare="table">
-              <caption class="sr-only">Outcome of each move on both boards</caption>
-              <thead><tr><th scope="col">Turn</th><th scope="col">Move</th><th scope="col">Original board</th><th scope="col">Edited board</th><th scope="col">Result</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
+        </details>
         <details class="cmp-advanced">
           <summary>Advanced: edit as text</summary>
           <form data-compare="form" novalidate>

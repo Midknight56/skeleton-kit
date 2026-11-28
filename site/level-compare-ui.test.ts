@@ -321,8 +321,8 @@ describe('level compare click editor', () => {
 
   it('puts the text box under an advanced fold and gives phone sized tiles', () => {
     expect(document.querySelector('details.cmp-advanced [data-compare="grid"]')).not.toBeNull();
-    expect(html).toMatch(/\.cmp-trow \{[^}]*repeat\(var\(--cols, 5\), 52px\)/);
-    expect(html).toMatch(/\.cmp-tile \{[^}]*width: 52px; min-height: 52px/);
+    expect(html).toMatch(/\.cmp-trow \{[^}]*repeat\(var\(--cols, 5\), minmax\(44px, 1fr\)\)/);
+    expect(html).toMatch(/\.cmp-tile \{[^}]*width: 100%; min-width: 44px; min-height: 52px/);
     expect(html).toMatch(/\.cmp-scroll \{[^}]*overflow-x: auto/);
     expect(html).toMatch(/\.cmp-result strong \{[^}]*font-size: 36px/);
     expect(html).toMatch(/prefers-reduced-motion: reduce\) \{ \.cmp-tile/);
@@ -359,5 +359,58 @@ describe('level compare click editor', () => {
     expect(changed('edited')).toBe(2);
     expect(el('edited-result-label').textContent).toBe('Not won');
     expect(el('original-result-label').textContent).toBe('Won');
+  });
+});
+// Spec level-click-editor, close-out: one summary, two columns on a phone, facts under Details, rings on the drawn boards.
+describe('level compare close-out', () => {
+  beforeEach(() => {
+    document.body.innerHTML = section;
+    setupCompare();
+  });
+
+  it('shows one summary right under the buttons, and announces only the status region', () => {
+    click('example');
+    const summary = el('summary');
+    expect(summary.textContent).toBe('Original board: Won on turn 2. Edited board: Not won. First difference: turn 2.');
+    expect(summary.previousElementSibling?.classList.contains('cmp-row')).toBe(true);
+    expect(summary.closest('[aria-live], [role="status"], [role="alert"]')).toBeNull();
+    click('restore');
+    expect(summary.textContent).toBe('Original board: Won on turn 2. Edited board: Won on turn 2. First difference: none.');
+  });
+
+  it('keeps both boards in two columns on a phone and scales the squares to the column', () => {
+    expect(html).toMatch(/\.cmp-boards \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+    expect(html).not.toMatch(/\.cmp-boards \{[^}]*grid-template-columns: minmax\(0, 1fr\); \}/);
+    expect(html).toMatch(/\.cmp-tiles \{[^}]*width: 100%/);
+  });
+
+  it('holds the long text, the table and the search in one closed Details', () => {
+    const details = document.querySelector<HTMLDetailsElement>('details.cmp-details')!;
+    expect(details.open).toBe(false);
+    expect(details.querySelector('summary')!.textContent).toBe('Details');
+    click('example');
+    for (const name of ['original-text', 'edited-text', 'original-squares', 'edited-squares', 'route', 'search', 'table', 'step-status', 'first']) {
+      expect(details.contains(el(name)), name).toBe(true);
+      expect(el(name).textContent!.length).toBeGreaterThan(0);
+    }
+    expect(el('frame-line').textContent).toContain('not the final result');
+    expect(el('frame-line').textContent!.length).toBeLessThan(80);
+  });
+
+  it('rings every changed square on both drawn boards, exactly on the square of the view', () => {
+    click('example');
+    for (const side of ['original', 'edited']) {
+      const rings = Array.from(el(`${side}-scene`).querySelectorAll('[data-changed-mark]'));
+      expect(rings.map((r) => r.getAttribute('data-changed-mark'))).toEqual(['1,2', '1,4']);
+      expect(rings[0]!.querySelector('title')!.textContent).toBe('Changed square: row 1, column 2');
+      expect(el(`${side}-scene`).getAttribute('aria-label')).toContain('2 changed squares ringed.');
+    }
+    // The ring of row 1, column 2 sits on the flower sprite of the original board (same cell geometry).
+    const sprite = el('original-scene').querySelector('svg')!.innerHTML;
+    const ring = el('original-scene').querySelector('[data-changed-mark="1,2"] rect')!;
+    const x = Number(ring.getAttribute('x')) - 1.5;
+    expect(sprite).toContain(`x="${x}"`);
+    click('restore');
+    expect(document.querySelectorAll('[data-changed-mark]')).toHaveLength(0);
   });
 });
