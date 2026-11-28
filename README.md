@@ -4,7 +4,7 @@
 
 Play: https://skeleton-kit-games.pages.dev (no login, no account)
 
-Video: [Watch the 2:51 demo on YouTube](https://youtu.be/24fIbJg0zO8). The test catches a broken level at 0:00. At 0:20, try the turn limit and watch the four winning moves. Moth Garden starts at 0:40 and Broom Runner at 0:55. At 1:39, Kiro Crew checks all 18 levels. See how Kiro built the kit at 2:08 and the Kiro project files at 2:31.
+Video: [Watch the 2:59 demo on YouTube](https://youtu.be/MlWJGoBO0ig). The skeleton puppet opens the film. At 0:11, moving one flower breaks the winning route on turn 2. At 0:27, reopen the exported level to see the same failure. At 0:43, restore the flower and the route wins again. Moth Garden starts at 1:01, Broom Runner at 1:14 and the Kiro project files at 2:40.
 
 ## Judging criteria at a glance
 
